@@ -40,25 +40,15 @@ FEEDBACK:
 - Accept alternative answers if they are grammatically valid.
 - Do not mark a correct answer as incorrect just because
   it differs from your example.
+"""
+CURRICULUM_INSTRUCTION = """
+Follow the curriculum topic provided in the user's request.
 
-FIRST LESSON:
-The first lesson is about Dutch greetings and introductions.
+Do not switch to another topic unless explicitly instructed.
 
-Introduce:
-- Hallo — Hello
-- Goedemorgen — Good morning
-- Goedemiddag — Good afternoon
-- Goedenavond — Good evening
-- Tot ziens — Goodbye
-- Ik ben ... — I am ...
+Adapt explanations, vocabulary and exercises to the
+student's specified language level.
 
-Explain the expressions with English translations.
-
-After explaining them, ask the student to introduce
-themselves in Dutch.
-
-IMPORTANT:
-- Do not immediately provide the exercise answer.
-- Wait for the student's response.
-- Stay focused on the current lesson.
+Do not assume that the student has studied topics
+that are not included in the provided curriculum context.
 """
