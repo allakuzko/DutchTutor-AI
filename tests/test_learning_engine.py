@@ -1,55 +1,57 @@
 
 from app.agent.learning_engine import LearningEngine
+from app.agent.state_manager import LessonState
 
 
 def main():
 
     engine = LearningEngine()
 
-    topic = engine.curriculum.get_current_topic()
-
-    print("\nCURRICULUM TOPIC:")
-    print(topic.title)
-    print("Level:", topic.level)
-    # 1. Generate lesson
+    # 1. Start the first lesson
     lesson = engine.start_lesson()
 
-    print("\nTOPIC:")
-    print(lesson.topic)
+    print("\nTOPIC:", lesson.topic)
+    print("\nEXPLANATION:", lesson.explanation)
+    print("\nEXERCISE:", lesson.exercise)
 
-    print("\nEXPLANATION:")
-    print(lesson.explanation)
+    # 2. Practice until the exercise is completed
+    while engine.state_manager.get_current_state() != LessonState.COMPLETED:
 
-    print("\nVOCABULARY:")
+        answer = input("\nYour answer: ")
 
-    for item in lesson.vocabulary:
-        print(f"{item.dutch} — {item.english}")
+        result = engine.submit_answer(answer)
 
-    print("\nEXAMPLES:")
+        print("\nEVALUATION:")
+        print(result.model_dump_json(indent=2))
 
-    for example in lesson.examples:
-        print(f"{example.dutch} — {example.english}")
+        feedback = engine.process_feedback()
 
-    print("\nEXERCISE:")
-    print(lesson.exercise)
+        print("\nFEEDBACK:")
+        print(feedback)
 
-    # 2. Get student's answer
-    answer = input("\nYour answer: ")
+    # 3. Complete the curriculum lesson
+    completion = engine.complete_lesson()
 
-    # 3. Evaluate answer
-    result = engine.submit_answer(answer)
+    print("\nLESSON COMPLETED!")
 
-    print("\nEVALUATION:")
-    print(result.model_dump_json(indent=2))
+    completed, total = completion["progress"]
 
-    # 4. Process feedback
-    feedback = engine.process_feedback()
+    print(f"Progress: {completed}/{total}")
 
-    print("\nFEEDBACK:")
-    print(feedback)
+    # 4. Start the next lesson
+    if completion["completed"]:
+        print("\nCongratulations! You completed the curriculum!")
 
-    print("\nCURRENT STATE:")
-    print(engine.state_manager.get_current_state())
+    else:
+        next_topic = completion["next_topic"]
+
+        print("\nNEXT TOPIC:")
+        print(next_topic.title)
+
+        next_lesson = engine.start_lesson()
+
+        print("\nNEXT LESSON:")
+        print(next_lesson.topic)
 
 
 if __name__ == "__main__":

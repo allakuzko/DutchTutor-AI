@@ -1,11 +1,9 @@
-
-import os
 from typing import Literal
 
-from dotenv import load_dotenv
-from google import genai
-from google.genai import types
 from pydantic import BaseModel
+
+from app.ai.provider import AIProvider
+from app.ai.providers.gemini import GeminiProvider
 
 
 class EvaluationResult(BaseModel):
@@ -65,50 +63,27 @@ REPETITION:
 
 class AnswerEvaluator:
 
-    def __init__(self):
-        load_dotenv()
-
-        api_key = os.getenv("GEMINI_API_KEY")
-
-        self.model = os.getenv(
-            "GEMINI_MODEL",
-            "gemini-3.5-flash-lite"
-        )
-
-        if not api_key:
-            raise ValueError("GEMINI_API_KEY is missing!")
-
-        self.client = genai.Client(api_key=api_key)
+    def __init__(self, provider: AIProvider | None = None):
+        self.provider = provider or GeminiProvider()
 
     def evaluate(
-        self,
-        answer: str,
-        exercise: str
+            self,
+            answer: str,
+            exercise: str
     ) -> EvaluationResult:
-
         if not answer.strip():
             raise ValueError("Answer cannot be empty!")
 
-        response = self.client.models.generate_content(
-            model=self.model,
-            contents=f"""
-            Exercise:
-            {exercise}
+        prompt = f"""
+        Exercise:
+        {exercise}
 
-            Student's answer:
-            {answer}
-            """,
-            config=types.GenerateContentConfig(
-                system_instruction=EVALUATOR_PROMPT,
-                response_mime_type="application/json",
-                response_schema=EvaluationResult,
-                temperature=0.1
-            )
+        Student's answer:
+        {answer}
+        """
+
+        return self.provider.generate_structured(
+            prompt=prompt,
+            schema=EvaluationResult,
+            system_instruction=EVALUATOR_PROMPT
         )
-
-        if response.parsed is None:
-            raise ValueError(
-                "Gemini returned an empty evaluation."
-            )
-
-        return EvaluationResult.model_validate(response.parsed)

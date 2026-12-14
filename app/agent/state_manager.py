@@ -103,3 +103,29 @@ class LearningStateManager:
 
     def get_attempt_count(self):
         return self.attempt_count
+
+
+    def reset(self):
+
+        if self.current_state != LessonState.COMPLETED:
+            raise ValueError(
+                "Cannot reset an unfinished lesson!"
+            )
+
+        self.current_state = LessonState.TEACHING
+        self.current_exercise = None
+        self.last_evaluation = None
+        self.attempt_count = 0
+
+    def cancel_evaluation(self):
+
+        if self.current_state != LessonState.EVALUATING:
+            raise ValueError(
+                "No evaluation to cancel!"
+            )
+
+        self.attempt_count -= 1
+
+        self.transition_to(
+            LessonState.WAITING_FOR_ANSWER
+        )
