@@ -7,16 +7,41 @@ from app.agent.state_manager import (
 from app.agent.lesson import Lesson
 
 from app.agent.curriculum import CurriculumManager
+from app.agent.learner_profile import LearnerProfile
+from app.languages import get_language
 
 class LearningEngine:
 
     MAX_ATTEMPTS = 3
 
-    def __init__(self):
-        self.tutor = DutchTutor()
-        self.evaluator = AnswerEvaluator()
-        self.state_manager = LearningStateManager()
+    def __init__(
+            self,
+            tutor: DutchTutor | None = None,
+            evaluator: AnswerEvaluator | None = None,
+            profile: LearnerProfile | None = None
+    ):
+        self.profile = profile or LearnerProfile(
+            target_language="nl",
+            explanation_language="en",
+            level="A0"
+        )
 
+        target_language = get_language(
+            self.profile.target_language
+        ).name
+
+        explanation_language = get_language(
+            self.profile.explanation_language
+        ).name
+
+        self.tutor = tutor or DutchTutor(
+            target_language=target_language,
+            explanation_language=explanation_language
+        )
+
+        self.evaluator = evaluator or AnswerEvaluator()
+
+        self.state_manager = LearningStateManager()
         self.curriculum = CurriculumManager()
 
         self.current_lesson: Lesson | None = None
@@ -55,6 +80,9 @@ class LearningEngine:
         if self.state_manager.get_current_state() != LessonState.WAITING_FOR_ANSWER:
             raise ValueError("The system is not waiting for an answer!")
 
+        if not answer.strip():
+            raise ValueError("Answer cannot be empty!")
+
         exercise = self.state_manager.get_exercise()
 
         self.state_manager.start_evaluation()
@@ -69,10 +97,11 @@ class LearningEngine:
 
             return result
 
+
         except Exception:
-            self.state_manager.transition_to(
-                LessonState.WAITING_FOR_ANSWER
-            )
+
+            self.state_manager.cancel_evaluation()
+
             raise
 
     def process_feedback(self) -> str:
@@ -120,3 +149,34 @@ class LearningEngine:
             )
 
         return "\n".join(feedback)
+
+
+    def complete_lesson(self):
+
+        if self.state_manager.get_current_state() != LessonState.COMPLETED:
+            raise ValueError(
+                "The current lesson has not been completed!"
+            )
+
+        # Mark the current curriculum topic as completed.
+        next_topic = self.curriculum.advance()
+
+        # Remove the previous lesson from memory.
+        self.current_lesson = None
+
+        # Check whether the entire curriculum is completed.
+        if next_topic is None:
+            return {
+                "completed": True,
+                "progress": self.curriculum.get_progress(),
+                "next_topic": None
+            }
+
+        # Prepare StateManager for the next lesson.
+        self.state_manager.reset()
+
+        return {
+            "completed": False,
+            "progress": self.curriculum.get_progress(),
+            "next_topic": next_topic
+        }
